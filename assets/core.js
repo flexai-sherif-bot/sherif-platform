@@ -361,7 +361,4 @@ function boot() {
     });
 }
 
-if (typeof window !== 'undefined' && typeof document !== 'undefined') {
-    if (document.readyState === 'complete') boot();
-    else window.addEventListener('load', boot);
-}
+if (typeof window !== 'undefined' && typeof document !== 'undefined') boot();
