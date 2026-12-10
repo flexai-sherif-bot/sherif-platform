@@ -236,3 +236,15 @@ html[data-theme='dark'] .fact-value { color: var(--gold); }
     font-family: inherit; font-size: 15px; cursor: pointer;
 }
 .select:focus { outline: none; border-color: var(--blue-2); box-shadow: 0 0 0 4px rgba(29, 78, 216, 0.14); }
+
+.full-note {
+  margin: 0 0 14px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 183, 3, .45);
+  background: linear-gradient(180deg, rgba(255, 216, 77, .16), rgba(255, 216, 77, .06));
+  font-size: .92rem;
+  text-align: center;
+}
+.full-note a { color: #0a2a8a; font-weight: 700; text-decoration: underline; }
+[data-theme="dark"] .full-note a { color: #ffd84d; }
