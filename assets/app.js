@@ -34,6 +34,7 @@ var S = {
     scope: 'all',
     unitKey: '',
     pickLesson: '',
+    examGrade: '',
     count: 10,
     exam: null,
     route: '/'
@@ -275,7 +276,17 @@ function viewExam() {
         ], S.scope, 'scope'));
 
     if (S.scope === 'lesson') {
-        out += '<div class="chips">' + DATA.lessons.map(function (lesson) {
+        var picked = DATA.lessons.filter(function (lesson) { return lesson.slug === S.pickLesson; })[0];
+        var grades = gradesPresent();
+        var examGrade = S.examGrade || (picked ? picked.grade : '') || grades[0];
+        if (grades.length > 1) {
+            out += '<p class="group-label">الصف</p>' + chips(grades.map(function (grade) {
+                return { value: grade, label: GRADE_SHORT[grade] || grade };
+            }), examGrade, 'exam-grade');
+        }
+        out += '<div class="chips">' + DATA.lessons.filter(function (lesson) {
+            return lesson.grade === examGrade;
+        }).map(function (lesson) {
             return '<button type="button" class="chip' + (S.pickLesson === lesson.slug ? ' is-on' : '') + '" data-act="pick-lesson" data-slug="' + esc(lesson.slug) + '">' +
                 esc(lesson.title) + ' (' + lesson.questions.length + ')</button>';
         }).join('') + '</div>';
@@ -472,6 +483,12 @@ function onClick(event) {
     else if (act === 'unit') { S.unitKey = value; render(); }
     else if (act === 'count') { S.count = Number(value); render(); }
     else if (act === 'pick-lesson') { S.pickLesson = target.getAttribute('data-slug'); render(); }
+    else if (act === 'exam-grade') {
+        S.examGrade = value;
+        var firstOfGrade = DATA.lessons.filter(function (lesson) { return lesson.grade === value; })[0];
+        S.pickLesson = firstOfGrade ? firstOfGrade.slug : S.pickLesson;
+        render();
+    }
     else if (act === 'lesson-exam') {
         S.scope = 'lesson';
         S.pickLesson = target.getAttribute('data-slug');
