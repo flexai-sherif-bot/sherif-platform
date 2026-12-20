@@ -4,6 +4,24 @@
 
 var DATA = null;
 
+var GRADE_ORDER = ['g1', 'g2', 'g3', 'g4', 'g5', 'g6'];
+var GRADE_LABEL = { g1: 'الأول الابتدائي', g2: 'الثاني الابتدائي', g3: 'الثالث الابتدائي', g4: 'الرابع الابتدائي', g5: 'الخامس الابتدائي', g6: 'السادس الابتدائي' };
+var GRADE_SHORT = { g1: 'الأول', g2: 'الثاني', g3: 'الثالث', g4: 'الرابع', g5: 'الخامس', g6: 'السادس' };
+
+function gradesPresent() {
+    var seen = {};
+    (DATA && DATA.lessons ? DATA.lessons : []).forEach(function (lesson) { if (lesson.grade) seen[lesson.grade] = 1; });
+    var list = GRADE_ORDER.filter(function (grade) { return seen[grade]; });
+    Object.keys(seen).forEach(function (grade) { if (GRADE_ORDER.indexOf(grade) < 0) list.push(grade); });
+    return list;
+}
+
+function gradesLine() {
+    var labels = gradesPresent().map(function (grade) { return GRADE_LABEL[grade] || grade; });
+    if (!labels.length) return '';
+    return labels.length === 1 ? labels[0] : labels.slice(0, -1).join('، ') + ' و' + labels[labels.length - 1];
+}
+
 var S = {
     student: '',
     stats: { attempts: [], asked: 0, correct: 0 },
@@ -129,16 +147,16 @@ function chips(options, current, act, extra) {
 function viewHome() {
     return '<div class="hero"><div class="hero-figure"><img src="assets/portrait.webp" alt="صورة الأستاذ شريف الدمرداش"></div>' +
         '<div class="hero-text"><p class="kicker">منصة تعليمية</p><h1 class="hero-name">أ/ شريف الدمرداش</h1>' +
-        '<p class="hero-sub">لغتي الجميلة، الثالث والرابع الابتدائي</p>' +
+        '<p class="hero-sub">لغتي الجميلة، ' + gradesLine() + '</p>' +
         '<p class="hero-line">اختر درسك، وتدرّب، وامتحن نفسك، وتابع تقدمك خطوة بخطوة.</p></div></div>' +
         '<section class="about"><div class="about-figure"><img src="assets/teacher-2.webp" alt="صورة الأستاذ شريف الدمرداش"></div>' +
         '<div class="about-text"><h2 class="about-h">عن المعلّم</h2>' +
-        '<p>أ/ شريف الدمرداش، معلّم اللغة العربية. المنصة بتجمع دروس «لغتي الجميلة» للثالث والرابع الابتدائي في مكان واحد: شرح، وامتحانات، وواجبات، وبنك أسئلة، ومتابعة تقدم.</p></div></section>' +
+        '<p>أ/ شريف الدمرداش، معلّم اللغة العربية. المنصة بتجمع دروس «لغتي الجميلة» لصفوف الابتدائي في مكان واحد: شرح، وامتحانات، وواجبات، وبنك أسئلة، ومتابعة تقدم.</p></div></section>' +
         group('الدخول', '', '<p>اكتب اسمك لتبدأ. المنصة تحفظ تقدمك على هذا الجهاز، ويظهر لك في صفحة الإحصائيات.</p>' +
             '<label class="field"><span>اسمك</span><input id="name" type="text" value="' + esc(S.student) + '" placeholder="اكتب اسمك"></label>' +
             '<a class="btn" href="#/courses">ادخل المنصة</a>') +
         group('ما في المنصة', '', rows([
-            { name: 'المقررات والدروس', detail: DATA.totals.lessons + ' درسًا موزعة على وحدات الثالث والرابع الابتدائي، وكل درس يعرض عدد أسئلته', value: 'الدروس' },
+            { name: 'المقررات والدروس', detail: DATA.totals.lessons + ' درسًا موزعة على وحدات الصفوف، وكل درس يعرض عدد أسئلته', value: 'الدروس' },
             { name: 'الامتحانات والواجبات', detail: 'اختر درسًا أو وحدة أو المنهج كله، وحدد عدد الأسئلة، ثم راجع إجاباتك', value: 'تدريب' },
             { name: 'بنك الأسئلة', detail: DATA.totals.questions + ' سؤالًا مع الإجابة الصحيحة والتصنيف', value: 'بحث' },
             { name: 'الإحصائيات', detail: 'نتائجك وعدد الأسئلة التي حللتها ونسبتك في كل محاولة', value: 'متابعة' }
@@ -152,8 +170,8 @@ function viewHome() {
 
 function viewCourses() {
     var out = group('الصفوف والمقررات', '', '<p>كل صف مقسوم إلى فصول دراسية، ثم وحدات، ثم دروس. افتح قسم الدروس لتختار درسًا وتبدأ التدريب.</p>');
-    ['g3', 'g4'].forEach(function (grade) {
-        var label = grade === 'g3' ? 'الثالث الابتدائي' : 'الرابع الابتدائي';
+    gradesPresent().forEach(function (grade) {
+        var label = GRADE_LABEL[grade] || grade;
         var inner = '';
         [1, 2].forEach(function (term) {
             var units = UNITS.filter(function (unit) { return unit.grade === grade && unit.term === term && unit.track === 'curriculum'; });
@@ -174,11 +192,9 @@ function viewCourses() {
 }
 
 function viewLessons() {
-    var out = group('الدروس', '', chips([
-        { value: 'g3', label: 'الثالث' },
-        { value: 'g4', label: 'الرابع' },
-        { value: 'nafs', label: 'نافس' }
-    ], S.grade, 'grade'));
+    var gradeChips = gradesPresent().map(function (grade) { return { value: grade, label: GRADE_SHORT[grade] || grade }; });
+    gradeChips.push({ value: 'nafs', label: 'نافس' });
+    var out = group('الدروس', '', chips(gradeChips, S.grade, 'grade'));
     var units = UNITS.filter(function (unit) {
         return S.grade === 'nafs' ? unit.track === 'nafs' : unit.grade === S.grade && unit.track === 'curriculum';
     });
@@ -307,12 +323,9 @@ function viewBank() {
     var out = group('بنك الأسئلة', DATA.totals.questions + ' سؤالًا من دروسك',
         '<p>ابحث بكلمة من السؤال أو الإجابة، أو صفِّ بالصف، ثم اضغط على السؤال لعرض إجابته.</p>' +
         '<label class="field"><span>ابحث في الأسئلة</span><input id="q" type="text" value="' + esc(S.query) + '" placeholder="اكتب كلمة"></label>' +
-        chips([
-            { value: 'all', label: 'الكل' },
-            { value: 'g3', label: 'الثالث' },
-            { value: 'g4', label: 'الرابع' },
-            { value: 'nafs', label: 'نافس' }
-        ], S.grade, 'bank-grade') +
+        chips([{ value: 'all', label: 'الكل' }].concat(
+            gradesPresent().map(function (grade) { return { value: grade, label: GRADE_SHORT[grade] || grade }; })
+        ).concat([{ value: 'nafs', label: 'نافس' }]), S.grade, 'bank-grade') +
         '<p class="caption" id="bank-count">' + results.length + ' سؤالًا مطابقًا</p>');
 
     out += '<div class="bank">' + bankItems(results) + '</div>';
